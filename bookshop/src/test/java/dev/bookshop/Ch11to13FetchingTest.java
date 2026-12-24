@@ -105,6 +105,17 @@ class Ch11to13FetchingTest extends IntegrationTest {
     }
 
     @Test
+    void pagingWithACollectionFetchIsDoneInTwoSteps() {
+        long statements = queries.measure(() -> tx.executeWithoutResult(s -> {
+            List<Long> ids = books.findIdsByStatus(BookStatus.PUBLISHED, org.springframework.data.domain.Limit.of(10));
+            List<Book> page = books.findWithReviewsByIds(ids);
+            assertThat(page).hasSize(10);
+            page.forEach(b -> assertThat(b.getReviews()).hasSize(2));
+        }));
+        assertThat(statements).isEqualTo(2);
+    }
+
+    @Test
     void subselectFetchLoadsEveryCollectionInOneExtraStatement() {
         long statements = queries.measure(() -> tx.executeWithoutResult(s -> {
             for (Author author : authors.findAll()) {

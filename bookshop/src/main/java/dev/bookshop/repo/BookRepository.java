@@ -84,4 +84,12 @@ public interface BookRepository extends JpaRepository<Book, Long>, JpaSpecificat
     List<Book> findNextPage(@Param("afterId") long afterId, Limit limit);
 
     Stream<Book> streamByStatus(BookStatus status);
+
+    // ---- Chapter 12: paging together with a collection fetch ----
+
+    @Query("select b.id from Book b where b.status = :status order by b.id")
+    List<Long> findIdsByStatus(@Param("status") BookStatus status, Limit limit);
+
+    @Query("select b from Book b left join fetch b.reviews where b.id in :ids order by b.id")
+    List<Book> findWithReviewsByIds(@Param("ids") List<Long> ids);
 }

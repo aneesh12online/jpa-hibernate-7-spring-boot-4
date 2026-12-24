@@ -74,6 +74,12 @@ class Ch04to06MappingTest extends IntegrationTest {
     }
 
     @Test
+    void attributeConverterNormalisesEmailBeforeItIsWritten() {
+        customers.save(new Customer("Mia", "Mia.Smith@Example.COM", new Address("S", "C", "1")));
+        assertThat(jdbc.queryForObject("select email from customer", String.class)).isEqualTo("mia.smith@example.com");
+    }
+
+    @Test
     void softDeleteHidesReviews() {
         Long id = createBook();
         tx.executeWithoutResult(s -> {

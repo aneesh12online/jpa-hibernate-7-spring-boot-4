@@ -13,6 +13,7 @@ public class Customer {
     @Column(nullable = false)
     private String name;
 
+    @Convert(converter = LowerCaseConverter.class)
     @Column(nullable = false, unique = true)
     private String email;
 

@@ -71,6 +71,15 @@ class Ch07to10QueryingTest extends IntegrationTest {
         assertThat(books.findByStatusOrderByIdAsc(BookStatus.PUBLISHED, Limit.of(5))).hasSize(5);
     }
 
+    @Autowired StockRepository stocks;
+
+    @Test
+    void saveWithAnAssignedIdRunsASelectBeforeTheInsert() {
+        Long bookId = books.findAll().get(0).getId();
+        long statements = queries.measure(() -> stocks.save(new Stock(bookId, 5)));
+        assertThat(statements).isEqualTo(2);                 // merge: select, then insert
+    }
+
     // ---- Chapter 8: HQL ----
 
     @Test

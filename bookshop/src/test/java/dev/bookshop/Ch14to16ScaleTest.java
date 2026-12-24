@@ -54,6 +54,40 @@ class Ch14to16ScaleTest extends IntegrationTest {
     }
 
     @Test
+    void identityIdsDisableInsertBatching() {
+        long statements = queries.measure(() -> tx.executeWithoutResult(s -> {
+            for (int i = 0; i < 1000; i++) {
+                em.persist(new AuditNote("note " + i));
+            }
+        }));
+        System.out.println("PREPARED STATEMENTS identity=" + statements);
+        assertThat(statements).isGreaterThanOrEqualTo(1000);
+    }
+
+    @Test
+    void flushAndClearKeepsTheContextSmallInALongLoop() {
+        Author author = tx.execute(s -> authors.save(new Author("Loop", "US")));
+        long maxManaged = tx.execute(s -> {
+            Author managed = em.getReference(Author.class, author.getId());
+            long largest = 0;
+            for (int i = 0; i < 500; i++) {
+                Book book = new Book("Loop " + i, "L-" + i, BigDecimal.ONE, 2026);
+                managed.addBook(book);
+                em.persist(book);
+                if (i % 50 == 49) {
+                    em.flush();
+                    largest = Math.max(largest, em.unwrap(Session.class).getStatistics().getEntityCount());
+                    em.clear();
+                    managed = em.getReference(Author.class, author.getId());
+                }
+            }
+            return largest;
+        });
+        assertThat(jdbc.queryForObject("select count(*) from book", Long.class)).isEqualTo(500);
+        assertThat(maxManaged).isLessThanOrEqualTo(51);      // never more than one batch plus the author
+    }
+
+    @Test
     void statelessSessionInsertsInBulk() {
         List<Category> list = new ArrayList<>();
         for (int i = 0; i < 1000; i++) {
